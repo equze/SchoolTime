@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta id="theme-color-meta" name="theme-color" content="#101014" />
+  <title>Расписание уроков</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101014;
+      --panel: #19191f;
+      --panel-2: #202027;
+      --panel-3: #25252e;
+      --text: #f7f5f8;
+      --muted: #a5a1ad;
+      --soft: #77727f;
+      --pink: #f18ab9;
+      --pink-strong: #ff6fae;
+      --pink-soft: rgba(241, 138, 185, .13);
+      --line: rgba(255,255,255,.075);
+      --green: #84d6ae;
+      --yellow: #f0c77d;
+      --radius: 22px;
+      --shadow: 0 24px 70px rgba(0,0,0,.30);
+    }
+    * { box-sizing: border-box; }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f7f4f7;
+      --panel: #ffffff;
+      --panel-2: #f4eff4;
+      --panel-3: #eae3eb;
+      --text: #28232b;
+      --muted: #746b78;
+      --soft: #938995;
+      --pink: #d95f98;
+      --pink-strong: #d94f8e;
+      --pink-soft: rgba(217,95,152,.10);
+      --line: rgba(45,30,48,.11);
+      --green: #26885d;
+      --yellow: #a87824;
+      --shadow: 0 18px 55px rgba(47,28,49,.08);
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(241,138,185,.12), transparent 35%),
+        radial-gradient(ellipse at 100% 40%, rgba(150,115,180,.08), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: -.02em;
+    }
+    button { font: inherit; }
+    .app { width: min(1080px, calc(100% - 36px)); margin: 0 auto; padding: 34px 0 54px; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 34px; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .theme-toggle { border: 1px solid var(--line); border-radius: 11px; padding: 8px 11px; background: var(--panel); color: var(--text); font-size: 11px; font-weight: 750; cursor: pointer; white-space: nowrap; transition: .18s ease; }
+    .theme-toggle:hover { border-color: var(--pink); }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--text); font-weight: 750; letter-spacing: -.04em; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: #171219; background: var(--pink); font-size: 17px; font-weight: 900; box-shadow: 0 5px 22px rgba(241,138,185,.22); }
+    .brand-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .brand-name { color: var(--text); font-weight: 800; }
+    .brand-telegram { color: var(--pink); font-size: 10px; font-weight: 750; letter-spacing: 0; text-decoration: none; }
+    .brand-telegram:hover { text-decoration: underline; }
+    .brand small { display: block; margin-top: 1px; color: var(--muted); font-size: 9px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+    .live-clock { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .eyebrow { color: var(--pink); font-size: 11px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+    h1 { margin: 10px 0 9px; font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.065em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; max-width: 560px; }
+    .setup-layout { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; margin-top: 30px; }
+    .panel { background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 55%), var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .setup-panel { padding: 26px; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 19px; }
+    .section-title h2 { margin: 0; font-size: 17px; letter-spacing: -.035em; }
+    .hint { color: var(--soft); font-size: 12px; }
+    .day-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; }
+    .day-option, .count-option {
+      border: 1px solid var(--line); color: var(--muted); background: var(--panel-2); cursor: pointer;
+      transition: .18s ease; outline: none;
+    }
+    .day-option { min-height: 65px; padding: 12px 8px; border-radius: 14px; text-align: left; }
+    .day-option strong { display: block; color: inherit; font-size: 14px; }
+    .day-option span { display: block; margin-top: 5px; color: var(--soft); font-size: 11px; }
+    .day-option:hover, .count-option:hover { border-color: rgba(241,138,185,.5); color: var(--text); transform: translateY(-1px); }
+    .day-option.selected, .count-option.selected { border-color: var(--pink); color: var(--text); background: var(--pink-soft); box-shadow: inset 0 0 0 1px rgba(241,138,185,.08); }
+    .day-option.selected span { color: #d9a5bd; }
+    .count-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
+    .count-option { height: 54px; border-radius: 13px; font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .count-note { margin: 12px 0 0; color: var(--soft); font-size: 12px; line-height: 1.5; }
+    .right-panel { padding: 26px; display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; overflow: hidden; position: relative; }
+    .right-panel::after { content: ""; width: 190px; height: 190px; position: absolute; right: -74px; bottom: -85px; border-radius: 50%; border: 1px solid rgba(241,138,185,.16); box-shadow: 0 0 0 24px rgba(241,138,185,.025), 0 0 0 50px rgba(241,138,185,.02); pointer-events: none; }
+    .preview-kicker { color: var(--muted); font-size: 12px; }
+    .preview-day { margin: 10px 0 4px; font-size: 30px; font-weight: 800; letter-spacing: -.055em; }
+    .preview-count { color: var(--pink); font-size: 14px; font-weight: 700; }
+    .preview-line { height: 1px; margin: 25px 0 19px; background: var(--line); }
+    .preview-time { display: flex; justify-content: space-between; gap: 15px; margin: 9px 0; font-size: 13px; }
+    .preview-time span { color: var(--muted); }
+    .preview-time strong { font-variant-numeric: tabular-nums; }
+    .primary-btn { position: relative; z-index: 1; width: 100%; margin-top: 25px; padding: 16px 18px; border: 0; border-radius: 14px; background: var(--pink); color: #1a1016; font-size: 14px; font-weight: 850; cursor: pointer; transition: .18s ease; box-shadow: 0 10px 25px rgba(241,138,185,.16); }
+    .primary-btn:hover { background: #ffa4ca; transform: translateY(-2px); }
+    .primary-btn:active { transform: translateY(0); }
+    .dashboard { display: none; }
+    .dashboard.active { display: block; animation: appear .35s ease both; }
+    .setup.hidden { display: none; }
+    @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 24px; }
+    .dash-head h1 { font-size: clamp(31px, 4vw, 43px); margin-bottom: 7px; }
+    .dash-date { color: var(--muted); font-size: 13px; }
+    .secondary-btn { flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 12px; padding: 11px 15px; cursor: pointer; font-size: 12px; font-weight: 700; transition: .18s ease; }
+    .secondary-btn:hover { border-color: rgba(241,138,185,.55); background: var(--panel-2); }
+    .hero-grid { display: grid; grid-template-columns: 1.25fr .75fr; gap: 16px; }
+    .progress-card { padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 17px; align-items: center; }
+    .progress-item { min-width: 0; }
+    .progress-item + .progress-item { border-left: 1px solid var(--line); padding-left: 17px; }
+    .card-label { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .progress-item-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 7px; margin: 7px 0 9px; }
+    .progress-percent { color: var(--pink); font-size: clamp(27px, 3.2vw, 39px); line-height: .95; font-weight: 850; letter-spacing: -.07em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .progress-remaining { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; text-align: right; }
+    .progress-remaining span { color: var(--soft); font-size: 9px; white-space: nowrap; }
+    .progress-remaining strong { color: var(--text); font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar-track { width: 100%; height: 8px; border-radius: 99px; overflow: hidden; background: var(--panel-3); }
+    .bar-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d96f9e, #ffabd0); box-shadow: 0 0 15px rgba(241,138,185,.22); transition: width .025s linear; }
+    .bar-fill.break { background: linear-gradient(90deg, #c79b4f, #f0c77d); box-shadow: 0 0 15px rgba(240,199,125,.20); }
+    .bar-caption { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; color: var(--soft); font-size: 9px; font-variant-numeric: tabular-nums; }
+    .stats-card { padding: 19px; display: flex; flex-direction: column; justify-content: center; }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; width: fit-content; padding: 7px 10px; border-radius: 99px; background: rgba(241,138,185,.10); color: #f0a6c6; font-size: 11px; font-weight: 750; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+    .status-pill.break { color: var(--yellow); background: rgba(240,199,125,.10); }
+    .status-pill.break .status-dot { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+    .status-pill.done { color: var(--green); background: rgba(132,214,174,.10); }
+    .status-pill.done .status-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .current-title { margin: 17px 0 4px; font-size: 25px; font-weight: 820; letter-spacing: -.05em; }
+    .current-time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .schedule-panel { margin-top: 16px; padding: 25px; }
+    .schedule-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .schedule-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.035em; }
+    .schedule-heading span { color: var(--muted); font-size: 11px; }
+    .lesson-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+    .lesson { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.018); transition: .18s ease; }
+    .lesson.active { border-color: rgba(241,138,185,.6); background: var(--pink-soft); box-shadow: inset 0 0 0 1px rgba(241,138,185,.06); }
+    .lesson.completed { opacity: .62; }
+    .lesson-number { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--panel-3); color: var(--muted); font-size: 12px; font-weight: 800; }
+    .lesson.active .lesson-number { background: var(--pink); color: #1a1016; }
+    .lesson.completed .lesson-number { color: var(--green); background: rgba(132,214,174,.10); }
+    .lesson-info { min-width: 0; flex: 1; }
+    .lesson-name { overflow: hidden; color: var(--text); font-size: 12px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .lesson-time { margin-top: 4px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .lesson-state { color: var(--soft); font-size: 10px; white-space: nowrap; }
+    .lesson.active .lesson-state { color: var(--pink); font-weight: 800; }
+    .lesson.completed .lesson-state { color: var(--green); }
+    .break-note { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 5px 4px; color: var(--soft); font-size: 10px; }
+    .break-note::before, .break-note::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+    .offday { padding: 38px 26px; text-align: center; }
+    .offday h2 { margin: 0 0 8px; font-size: 24px; letter-spacing: -.05em; }
+    .offday p { margin: 0; color: var(--muted); font-size: 13px; }
+    .footnote { margin-top: 14px; color: var(--soft); font-size: 10px; line-height: 1.5; text-align: center; }
+    .site-footer { display: flex; justify-content: center; margin-top: 13px; color: var(--soft); font-size: 10px; }
+    .site-footer a { color: var(--pink); text-decoration: none; font-weight: 750; }
+    .site-footer a:hover { text-decoration: underline; }
+    @media (max-width: 760px) {
+      .app { width: min(100% - 24px, 560px); padding-top: 22px; }
+      .topline { margin-bottom: 28px; }
+      .setup-layout, .hero-grid { grid-template-columns: 1fr; }
+      .right-panel { min-height: 260px; }
+      .dash-head { align-items: flex-start; }
+      .progress-card, .stats-card, .schedule-panel { padding: 18px; }
+    }
+    @media (max-width: 480px) {
+      .day-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .day-option { min-height: 58px; }
+      .dash-head { flex-direction: column; align-items: stretch; }
+      .secondary-btn { align-self: flex-start; }
+      .lesson-list { grid-template-columns: 1fr; }
+      .progress-card { grid-template-columns: 1fr; gap: 12px; }
+      .progress-item + .progress-item { border-left: 0; border-top: 1px solid var(--line); padding: 12px 0 0; }
+      .progress-percent { font-size: 34px; }
+      .progress-remaining span { font-size: 9px; }
+      .live-clock { font-size: 11px; }
+      .top-actions { gap: 7px; }
+      .theme-toggle { padding: 7px 8px; font-size: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topline">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div class="brand-copy">
+          <div class="brand-name">STUDY TIME</div>
+          <a class="brand-telegram" href="https://t.me/FatMatilda" target="_blank" rel="noopener noreferrer">@FatMatilda</a>
+          <small>расписание уроков</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="live-clock" id="topClock">--:--:--</div>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">Светлая тема</button>
+      </div>
+    </div>
+
+    <section class="setup" id="setupView">
+      <div class="eyebrow">Твой учебный день</div>
+      <h1>С чего<br>начинаем?</h1>
+      <p class="subtitle">Выбери день недели и количество уроков. Я покажу, сколько учебного дня уже прошло и когда закончатся занятия.</p>
+
+      <div class="setup-layout">
+        <div class="panel setup-panel">
+          <div class="section-title"><h2>01 / День недели</h2><span class="hint">Выбери день</span></div>
+          <div class="day-grid" id="dayGrid">
+            <button class="day-option" data-day="1"><strong>Понедельник</strong><span>Особенное расписание</span></button>
+            <button class="day-option" data-day="2"><strong>Вторник</strong><span>Обычный день</span></button>
+            <button class="day-option" data-day="3"><strong>Среда</strong><span>Обычный день</span></button>
+            <button class="day-option" data-day="4"><strong>Четверг</strong><span>Обычный день</span></button>
+            <button class="day-option" data-day="5"><strong>Пятница</strong><span>Обычный день</span></button>
+            <button class="day-option" data-day="6"><strong>Суббота</strong><span>Короткая перемена</span></button>
+            <button class="day-option" data-day="0"><strong>Воскресенье</strong><span>Выходной</span></button>
+          </div>
+          <div class="preview-line"></div>
+          <div class="section-title"><h2>02 / Обычных уроков</h2><span class="hint">От 4 до 8</span></div>
+          <div class="count-row" id="countRow">
+            <button class="count-option" data-count="4">4</button>
+            <button class="count-option" data-count="5">5</button>
+            <button class="count-option" data-count="6">6</button>
+            <button class="count-option" data-count="7">7</button>
+            <button class="count-option" data-count="8">8</button>
+          </div>
+          <p class="count-note" id="countNote">В понедельник нулевой урок добавляется перед выбранным количеством обычных уроков.</p>
+        </div>
+
+        <div class="panel right-panel">
+          <div>
+            <div class="preview-kicker">Твоё расписание</div>
+            <div class="preview-day" id="previewDay">Пятница</div>
+            <div class="preview-count" id="previewCount">6 уроков</div>
+            <div class="preview-line"></div>
+            <div class="preview-time"><span>Начало занятий</span><strong id="previewStart">09:00</strong></div>
+            <div class="preview-time"><span>Конец занятий</span><strong id="previewEnd">14:40</strong></div>
+            <div class="preview-time"><span>Всего в расписании</span><strong id="previewTotal">6 уроков</strong></div>
+          </div>
+          <button class="primary-btn" id="openSchedule">Открыть расписание</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard" id="dashboardView">
+      <div class="dash-head">
+        <div>
+          <div class="eyebrow">Твой учебный день</div>
+          <h1 id="dashboardDay">Пятница</h1>
+          <div class="dash-date" id="dashboardDate">Расписание на выбранный день</div>
+        </div>
+        <button class="secondary-btn" id="editSettings">Изменить расписание</button>
+      </div>
+
+      <div id="schoolContent">
+        <div class="hero-grid">
+          <div class="panel progress-card">
+            <div class="progress-item">
+              <div class="card-label">Прогресс учебного дня</div>
+              <div class="progress-item-row">
+                <div class="progress-percent" id="dayPercent">0.00%</div>
+                <div class="progress-remaining"><span>До конца дня</span><strong id="dayCountdown">00:00:00</strong></div>
+              </div>
+              <div class="bar-track"><div class="bar-fill" id="dayBar"></div></div>
+              <div class="bar-caption"><span id="dayStartLabel">09:00, начало</span><span id="dayEndLabel">14:40, конец</span></div>
+            </div>
+            <div class="progress-item">
+              <div class="card-label" id="lessonProgressLabel">Прогресс текущего урока</div>
+              <div class="progress-item-row">
+                <div class="progress-percent" id="lessonPercent">0.00%</div>
+                <div class="progress-remaining"><span id="lessonCountdownLabel">До конца урока</span><strong id="lessonCountdown">00:00:00</strong></div>
+              </div>
+              <div class="bar-track"><div class="bar-fill" id="lessonBar"></div></div>
+              <div class="bar-caption"><span id="lessonStartLabel">Начало урока</span><span id="lessonEndLabel">Конец урока</span></div>
+            </div>
+          </div>
+          <div class="panel stats-card">
+            <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">Ожидание начала</span></div>
+            <div class="current-title" id="currentTitle">До начала занятий</div>
+            <div class="current-time" id="currentTime">Первый урок начнётся в 09:00</div>
+          </div>
+        </div>
+
+        <div class="panel schedule-panel">
+          <div class="schedule-heading"><h2>Расписание на день</h2><span id="scheduleSummary">6 уроков</span></div>
+          <div class="lesson-list" id="lessonList"></div>
+        </div>
+      </div>
+
+      <div class="panel offday" id="offdayContent" style="display:none">
+        <h2>Сегодня можно отдохнуть</h2>
+        <p>На воскресенье уроки не запланированы.</p>
+      </div>
+      <p class="footnote">Таймеры обновляются каждую секунду, проценты - при изменении значения до сотых. Используется местное время устройства.</p>
+    </section>
+    
+  </main>
+
+  <script>
+    const DAYS = {
+      0: 'Воскресенье', 1: 'Понедельник', 2: 'Вторник', 3: 'Среда',
+      4: 'Четверг', 5: 'Пятница', 6: 'Суббота'
+    };
+
+    const MONDAY = [
+      [0, '08:30', '09:15'], [1, '09:20', '10:05'], [2, '10:15', '11:00'],
+      [3, '11:20', '12:05'], [4, '12:25', '13:10'], [5, '13:20', '14:05'],
+      [6, '14:15', '15:00'], [7, '15:10', '15:55'], [8, '16:05', '16:50']
+    ];
+    const ORDINARY = [
+      [1, '09:00', '09:45'], [2, '09:55', '10:40'], [3, '11:00', '11:45'],
+      [4, '12:05', '12:50'], [5, '13:00', '13:45'], [6, '13:55', '14:40'],
+      [7, '14:50', '15:35'], [8, '15:45', '16:30']
+    ];
+    const SATURDAY = [
+      [1, '09:00', '09:45'], [2, '09:55', '10:40'], [3, '11:00', '11:45'],
+      [4, '11:55', '12:40'], [5, '12:50', '13:35'], [6, '13:45', '14:30'],
+      [7, '14:40', '15:25'], [8, '15:35', '16:20']
+    ];
+
+    const SUBJECTS = {
+      1: ['РоВ', 'История', 'Обществознание', 'Английский язык', 'Русский Язык', 'Алгебра', 'ВиС', 'Физра'],
+      2: ['Алгебра', 'Геометрия', 'Физика', 'Физика', 'Литература', 'Информатика'],
+      3: ['История', 'Алгебра', 'Геометрия', 'Русский язык', 'Информатика', 'Информатика', 'Литература'],
+      4: ['Физика', 'Физика', 'ИП', 'Физра', 'Обществознание'],
+      5: ['Инфа', 'Физика', 'Литература', 'Алгебра', 'Геометрия', 'Английский'],
+      6: ['География', 'Биология', 'Химия', 'ОБЖ', 'Английский язык', 'Физра']
+    };
+
+    let selectedDay = new Date().getDay();
+    let selectedCount = 6;
+    let activeSchedule = [];
+    let ticker = null;
+    let clockTicker = null;
+
+    const $ = (id) => document.getElementById(id);
+    const setTextIfChanged = (id, value) => {
+      const element = $(id);
+      if (element && element.textContent !== String(value)) element.textContent = String(value);
+    };
+    const setBarIfChanged = (id, value) => {
+      const element = $(id);
+      const displayValue = `${Number(value).toFixed(2)}%`;
+      if (element && element.dataset.progress !== displayValue) {
+        element.style.width = displayValue;
+        element.dataset.progress = displayValue;
+      }
+    };
+    const toMinutes = (time) => {
+      const [h, m] = time.split(':').map(Number);
+      return h * 60 + m;
+    };
+    const formatTime = (minutes) => {
+      const h = Math.floor(minutes / 60).toString().padStart(2, '0');
+      const m = (minutes % 60).toString().padStart(2, '0');
+      return `${h}:${m}`;
+    };
+    const pluralLessons = (n) => {
+      const mod10 = n % 10, mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} урок`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} урока`;
+      return `${n} уроков`;
+    };
+    const makeSchedule = () => {
+      if (selectedDay === 0) return [];
+      const rows = selectedDay === 1
+        // Нулевой урок идёт дополнительно, выбранное число относится к урокам 1-8.
+        ? MONDAY.slice(0, selectedCount + 1)
+        : (selectedDay === 6 ? SATURDAY : ORDINARY).slice(0, selectedCount);
+      return rows.map(([number, start, end]) => ({
+        number,
+        start,
+        end,
+        subject: number === 0 ? 'Нулевой урок' : (SUBJECTS[selectedDay]?.[number - 1] || 'Предмет не указан')
+      }));
+    };
+    const updateSelection = () => {
+      document.querySelectorAll('.day-option').forEach(btn => {
+        btn.classList.toggle('selected', Number(btn.dataset.day) === selectedDay);
+        btn.setAttribute('aria-pressed', Number(btn.dataset.day) === selectedDay ? 'true' : 'false');
+      });
+      document.querySelectorAll('.count-option').forEach(btn => {
+        btn.classList.toggle('selected', Number(btn.dataset.count) === selectedCount);
+        btn.setAttribute('aria-pressed', Number(btn.dataset.count) === selectedCount ? 'true' : 'false');
+      });
+      const schedule = makeSchedule();
+      $('previewDay').textContent = DAYS[selectedDay];
+      $('previewCount').textContent = selectedDay === 0 ? 'Выходной день' : pluralLessons(selectedCount);
+      $('previewStart').textContent = schedule.length ? schedule[0].start : '-';
+      $('previewEnd').textContent = schedule.length ? schedule[schedule.length - 1].end : '-';
+      $('previewTotal').textContent = schedule.length ? pluralLessons(schedule.length) : 'Нет уроков';
+      $('countNote').textContent = selectedDay === 1
+        ? 'В понедельник нулевой урок (08:30) добавляется отдельно, а выбранное число - это уроки с 1-го по 8-й.'
+        : selectedDay === 6
+          ? 'В субботу перемена после третьего урока длится 10 минут, поэтому следующие уроки начинаются раньше.'
+          : selectedDay === 0
+            ? 'Воскресенье отмечено как выходной - расписание уроков не отображается.'
+            : 'В обычные дни уроки начинаются в 09:00. Перемена после третьего урока длится 20 минут.';
+    };
+
+    const parseNow = () => {
+      const now = new Date();
+      return now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60 + now.getMilliseconds() / 60000;
+    };
+    const percent = (value) => Math.min(100, Math.max(0, value));
+    const formatDuration = (milliseconds) => {
+      const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+      const hours = Math.floor(seconds / 3600).toString().padStart(2, '0');
+      const minutes = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+      const secs = (seconds % 60).toString().padStart(2, '0');
+      return `${hours}:${minutes}:${secs}`;
+    };
+    const dateLabel = () => {
+      const now = new Date();
+      return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+    };
+    const updateClock = () => {
+      $('topClock').textContent = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date());
+    };
+
+    function renderSchedule() {
+      activeSchedule = makeSchedule();
+      $('setupView').classList.add('hidden');
+      $('dashboardView').classList.add('active');
+      $('dashboardDay').textContent = DAYS[selectedDay];
+      $('dashboardDate').textContent = `${dateLabel()}, выбранное расписание`;
+      const isOffday = selectedDay === 0;
+      $('schoolContent').style.display = isOffday ? 'none' : 'block';
+      $('offdayContent').style.display = isOffday ? 'block' : 'none';
+      if (isOffday) return;
+      $('dayStartLabel').textContent = `${activeSchedule[0].start}, начало`;
+      $('dayEndLabel').textContent = `${activeSchedule[activeSchedule.length - 1].end}, конец`;
+      $('scheduleSummary').textContent = selectedDay === 1
+        ? `${pluralLessons(selectedCount)} + нулевой, ${pluralLessons(activeSchedule.length)} всего`
+        : pluralLessons(activeSchedule.length);
+      renderLessonList();
+      updateDashboard();
+      if (ticker) clearInterval(ticker);
+      if (clockTicker) clearInterval(clockTicker);
+      // Проверяем прогресс часто, чтобы отображение менялось на каждом шаге 0,01%.
+      ticker = setInterval(updateDashboard, 25);
+      // Часы и таймеры показывают секунды, поэтому им достаточно обновления раз в секунду.
+      clockTicker = setInterval(updateClock, 1000);
+    }
+
+    function renderLessonList() {
+      const list = $('lessonList');
+      list.innerHTML = '';
+      activeSchedule.forEach((lesson, index) => {
+        const item = document.createElement('div');
+        item.className = 'lesson';
+        item.id = `lesson-${index}`;
+        item.innerHTML = `
+          <div class="lesson-number">${lesson.number}</div>
+          <div class="lesson-info"><div class="lesson-name">${lesson.subject}</div><div class="lesson-time">${lesson.start} - ${lesson.end}</div></div>
+          <div class="lesson-state" id="lesson-state-${index}">Впереди</div>`;
+        list.appendChild(item);
+        if (index < activeSchedule.length - 1) {
+          const gap = toMinutes(activeSchedule[index + 1].start) - toMinutes(lesson.end);
+          if (gap > 0) {
+            const note = document.createElement('div');
+            note.className = 'break-note';
+            note.textContent = `перемена, ${gap} мин`;
+            list.appendChild(note);
+          }
+        }
+      });
+    }
+
+    function updateDashboard() {
+      if (!activeSchedule.length) return;
+      const now = parseNow();
+      const nowMs = Date.now();
+      const first = toMinutes(activeSchedule[0].start);
+      const last = toMinutes(activeSchedule[activeSchedule.length - 1].end);
+      const dayProgress = percent(((now - first) / (last - first)) * 100);
+      setTextIfChanged('dayPercent', `${dayProgress.toFixed(2)}%`);
+      setBarIfChanged('dayBar', dayProgress);
+
+      let activeIndex = -1;
+      let nextIndex = -1;
+      let previousIndex = -1;
+      activeSchedule.forEach((lesson, index) => {
+        const start = toMinutes(lesson.start);
+        const end = toMinutes(lesson.end);
+        if (now >= start && now < end) activeIndex = index;
+        if (now < start && nextIndex === -1) nextIndex = index;
+        if (now >= end) previousIndex = index;
+      });
+
+      let lessonIndex = -1;
+      let lessonProgress = 0;
+      let status = 'Ожидание начала';
+      let title = 'До начала занятий';
+      let timeText = `Первый урок начнётся в ${activeSchedule[0].start}`;
+      let progressLabel = 'Прогресс следующего урока';
+      let lessonTimerLabel = 'До начала урока';
+      let lessonRemainingMs = 0;
+      let lessonStartLabel = 'Начало урока';
+      let lessonEndLabel = 'Конец урока';
+      let pillClass = '';
+
+      if (activeIndex !== -1) {
+        lessonIndex = activeIndex;
+        const lesson = activeSchedule[activeIndex];
+        const start = toMinutes(lesson.start), end = toMinutes(lesson.end);
+        lessonProgress = percent(((now - start) / (end - start)) * 100);
+        status = 'Идёт урок';
+        title = lesson.number === 0 ? 'Нулевой урок' : lesson.subject;
+        timeText = `Урок №${lesson.number}, ${lesson.start} - ${lesson.end}`;
+        progressLabel = 'Прогресс текущего урока';
+        lessonTimerLabel = 'До конца урока';
+        lessonRemainingMs = Math.max(0, (end - now) * 60000);
+        lessonStartLabel = `${lesson.start}, начало`;
+        lessonEndLabel = `${lesson.end}, конец`;
+      } else if (nextIndex !== -1 && previousIndex !== -1) {
+        lessonIndex = nextIndex;
+        status = 'Перемена';
+        title = 'Сейчас перемена';
+        const next = activeSchedule[nextIndex];
+        const prev = activeSchedule[previousIndex];
+        const breakStart = toMinutes(prev.end);
+        const breakEnd = toMinutes(next.start);
+        lessonProgress = percent(((now - breakStart) / (breakEnd - breakStart)) * 100);
+        lessonRemainingMs = Math.max(0, (breakEnd - now) * 60000);
+        timeText = `Следующий урок: ${next.subject}, ${next.start}`;
+        progressLabel = 'Прогресс перемены';
+        lessonTimerLabel = 'До конца перемены';
+        lessonStartLabel = `${prev.end}, начало`;
+        lessonEndLabel = `${next.start}, конец`;
+        pillClass = 'break';
+      } else if (nextIndex !== -1) {
+        lessonIndex = nextIndex;
+        const next = activeSchedule[nextIndex];
+        status = 'Ожидание начала';
+        title = 'До начала занятий';
+        timeText = `Первый урок: ${next.subject}, ${next.start}`;
+        lessonRemainingMs = Math.max(0, (toMinutes(next.start) - now) * 60000);
+        lessonTimerLabel = 'До начала урока';
+        lessonStartLabel = `${next.start}, начало`;
+        lessonEndLabel = `${next.end}, конец`;
+      } else {
+        lessonIndex = activeSchedule.length - 1;
+        lessonProgress = 100;
+        status = 'Учебный день завершён';
+        title = 'Все уроки позади';
+        timeText = `Последний урок закончился в ${activeSchedule[activeSchedule.length - 1].end}`;
+        progressLabel = 'Прогресс последнего урока';
+        lessonTimerLabel = 'Учебный день завершён';
+        lessonRemainingMs = 0;
+        lessonStartLabel = `${activeSchedule[activeSchedule.length - 1].start}, начало`;
+        lessonEndLabel = `${activeSchedule[activeSchedule.length - 1].end}, конец`;
+        pillClass = 'done';
+      }
+
+      if (activeIndex === -1 && previousIndex !== -1 && nextIndex === -1) lessonProgress = 100;
+      $('statusPill').className = `status-pill ${pillClass}`.trim();
+      setTextIfChanged('statusText', status);
+      setTextIfChanged('currentTitle', title);
+      setTextIfChanged('currentTime', timeText);
+      setTextIfChanged('lessonProgressLabel', progressLabel);
+      setTextIfChanged('lessonPercent', `${lessonProgress.toFixed(2)}%`);
+      setBarIfChanged('lessonBar', lessonProgress);
+      $('lessonBar').classList.toggle('break', pillClass === 'break');
+      setTextIfChanged('lessonCountdownLabel', lessonTimerLabel);
+      setTextIfChanged('lessonCountdown', formatDuration(lessonRemainingMs));
+      setTextIfChanged('lessonStartLabel', lessonStartLabel);
+      setTextIfChanged('lessonEndLabel', lessonEndLabel);
+
+      const endDate = new Date();
+      endDate.setHours(Math.floor(last / 60), last % 60, 0, 0);
+      const remainingMs = Math.max(0, endDate.getTime() - nowMs);
+      setTextIfChanged('dayCountdown', formatDuration(remainingMs));
+
+      activeSchedule.forEach((lesson, index) => {
+        const start = toMinutes(lesson.start), end = toMinutes(lesson.end);
+        const el = $(`lesson-${index}`);
+        const state = $(`lesson-state-${index}`);
+        el.classList.toggle('active', index === activeIndex);
+        el.classList.toggle('completed', now >= end);
+        if (now >= end) state.textContent = 'Завершён';
+        else if (now >= start && now < end) state.textContent = 'Сейчас';
+        else state.textContent = 'Впереди';
+      });
+    }
+
+    function applyTheme(theme) {
+      const safeTheme = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = safeTheme;
+      const button = $('themeToggle');
+      button.textContent = safeTheme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+      button.setAttribute('aria-label', safeTheme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
+      $('theme-color-meta')?.setAttribute('content', safeTheme === 'dark' ? '#101014' : '#f7f4f7');
+      try { localStorage.setItem('studyTheme', safeTheme); } catch (error) { /* Хранилище может быть недоступно. */ }
+    }
+
+    document.querySelectorAll('.day-option').forEach(btn => btn.addEventListener('click', () => {
+      selectedDay = Number(btn.dataset.day);
+      updateSelection();
+    }));
+    document.querySelectorAll('.count-option').forEach(btn => btn.addEventListener('click', () => {
+      selectedCount = Number(btn.dataset.count);
+      updateSelection();
+    }));
+    $('openSchedule').addEventListener('click', renderSchedule);
+    $('themeToggle').addEventListener('click', () => {
+      const current = document.documentElement.dataset.theme || 'dark';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+    $('editSettings').addEventListener('click', () => {
+      if (ticker) clearInterval(ticker);
+      if (clockTicker) clearInterval(clockTicker);
+      $('dashboardView').classList.remove('active');
+      $('setupView').classList.remove('hidden');
+      updateSelection();
+    });
+
+    let savedTheme = 'dark';
+    try { savedTheme = localStorage.getItem('studyTheme') || 'dark'; } catch (error) { /* Используем тёмную тему по умолчанию. */ }
+    applyTheme(savedTheme);
+    updateSelection();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
